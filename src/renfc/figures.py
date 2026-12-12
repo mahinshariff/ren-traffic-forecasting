@@ -359,14 +359,21 @@ def fig_flowsize_ccdf(cfg, routers, fdir):
     ccdf = pd.read_csv(path)
     weeks = [c for c in ccdf.columns if c.startswith("week_")][: cfg.distribution.weeks]
     fig, axes, row = _panels(cfg, sharex=True, sharey=True)
+    xmin = cfg.figures.get("ccdf_xmin")
     for ax, r in zip(axes, routers):
         c = ccdf[ccdf["router"] == r]
+        if xmin:
+            # keep the histogram bin that contains xmin and everything above it
+            c = c[c["bin_left"].shift(-1, fill_value=np.inf) > float(xmin)]
         for i, w in enumerate(weeks):
             ax.plot(c["bin_left"], c[w], lw=1.4, alpha=0.8, label=f"Week {i + 1}")
         ax.plot(c["bin_left"], c["all"], color="black", lw=2.2, label="All weeks")
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_ylim(1e-7, 1.1)
+        nz = c.loc[c["all"] > 0, "bin_left"]
+        if xmin and len(nz):
+            ax.set_xlim(c["bin_left"].iloc[0], nz.max() * 3)
         ax.set_title(_label(cfg, r))
         ax.set_xlabel("Packets per flow")
         _bold_ticks(ax)
@@ -399,7 +406,8 @@ def fig_variance_time(cfg, routers, fdir):
     ax.set_yscale("log")
     ax.set_xlabel("Aggregation scale m (minutes)")
     ax.set_ylabel("Var(X(m)) / Var(X(1))")
-    ax.set_title("Variance–time plot of packet volumes")
+    if cfg.figures.get("suptitles", True):
+        ax.set_title("Variance–time plot of packet volumes")
     ax.legend(loc="lower left")
     _bold_ticks(ax)
     _save(fig, fdir, "fig_variance_time")
@@ -613,6 +621,7 @@ def tables(cfg, df, routers, sel, tdir):
 
     # power-law / Hurst table
     ddir = out_dir(cfg, "distribution", create=False)
+    n_full_weeks = int(sel.get("n_days", 0)) // 7 if sel else 0
     if (ddir / "powerlaw_fits.csv").exists():
         fits = pd.read_csv(ddir / "powerlaw_fits.csv")
         hu = pd.read_csv(ddir / "hurst.csv").set_index("router")
@@ -620,7 +629,11 @@ def tables(cfg, df, routers, sel, tdir):
         for r in routers:
             f = fits[fits["router"] == r]
             a = f[f["slice"] == "all"]
-            wk = f[f["slice"] != "all"]["alpha"]
+            weekly = f[f["slice"] != "all"]
+            if n_full_weeks:
+                # a trailing partial week (window length not a multiple of 7 days) is left out
+                weekly = weekly[weekly["slice"].isin([f"week_{i}" for i in range(n_full_weeks)])]
+            wk = weekly["alpha"]
             if a.empty:
                 continue
             rows.append({"Router": _label(cfg, r), "$\\alpha$ (all)": a["alpha"].iloc[0],

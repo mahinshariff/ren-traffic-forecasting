@@ -118,3 +118,4 @@ figures:
   font_scale: 1.4
   router_colors: {dallas: "#ff7f0e", atlanta: "#1f77b4", elpaso: "#2ca02c", batonrouge: "#d62728", phoenix: "#9467bd", boston: "#8c564b"}
   router_labels: {dallas: Dallas, atlanta: Atlanta, elpaso: "El Paso", batonrouge: "Baton Rouge", phoenix: Phoenix, boston: Boston}
+  ccdf_xmin: 5000                 # flow-size CCDF starts at this count (one sampled packet = 5,000 packets here); null = no limit

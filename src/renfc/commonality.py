@@ -64,9 +64,15 @@ def jaccard(a: set, b: set) -> float:
 
 
 def expected_random_jaccard(n: int, universe: int) -> float:
-    """Jaccard of two random n-subsets of a universe of ``universe`` prefixes."""
+    """Jaccard of two random n-subsets of a universe of ``universe`` prefixes.
+
+    When the universe holds no more than ``n`` prefixes, both subsets are the
+    whole universe and the expected overlap is 1.
+    """
     if universe <= 0 or n <= 0:
         return np.nan
+    if universe <= n:
+        return 1.0
     inter = n * n / universe
     return inter / (2 * n - inter)
 

@@ -120,3 +120,11 @@ def test_ip_prefix_int_and_string_agree():
     ints = pd.Series([(10 << 24) | (20 << 16) | (30 << 8) | 40, (192 << 24) | (168 << 16) | 5])
     strs = pd.Series(["10.20.30.40", "192.168.0.5"])
     assert ip_prefix(ints, 16).tolist() == ip_prefix(strs, 16).tolist() == [(10 << 8) | 20, (192 << 8) | 168]
+
+
+def test_expected_random_jaccard_bounds():
+    from renfc.commonality import expected_random_jaccard
+    assert expected_random_jaccard(100, 100) == 1.0
+    assert expected_random_jaccard(100, 40) == 1.0
+    v = expected_random_jaccard(100, 4000)
+    assert 0.0 < v < 0.02
